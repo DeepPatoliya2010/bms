@@ -1,0 +1,603 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Proposal — A story for you</title>
+
+  <style>
+    :root{
+      --bg:#041226;
+      --card:#0d1b2a;
+      --accent:#ff5a84;
+      --accent-2:#ff9bb3;
+      --muted:#a8b3c7;
+      --pink-seal-start:#ff5a84;
+      --pink-seal-end:#ff9bb3;
+      --radius:14px;
+      --maxw:980px;
+      --gutter:20px;
+    }
+    *{box-sizing:border-box}
+    html,body{
+      height:100%;
+      margin:0;
+      font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial;
+      color:#eaf4ff;
+      background:linear-gradient(180deg,#041226,#081428);
+      -webkit-font-smoothing:antialiased;
+      -webkit-text-size-adjust:100%;
+    }
+
+    /* Layout container */
+    .viewport{
+      min-height:100vh;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:18px;
+    }
+
+    /* Page card */
+    .page{
+      width:100%;
+      max-width:var(--maxw);
+      background:linear-gradient(180deg,rgba(255,255,255,0.02),transparent);
+      border-radius:14px;
+      padding:26px;
+      box-shadow:0 20px 60px rgba(2,6,23,0.6);
+      display:none;
+      flex-direction:column;
+      overflow:hidden;
+      max-height:92vh; /* desktop: allow internal scrolling if content grows */
+    }
+    .page.active{display:flex}
+
+    /* Make pages scrollable on mobile while keeping card look on desktop */
+    .page .page-inner{
+      display:flex;
+      flex-direction:column;
+      gap:var(--gutter);
+      overflow:auto;
+      padding-right:6px; /* space for scroll */
+    }
+
+    header{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      flex-wrap:wrap;
+    }
+    .brand{display:flex;gap:12px;align-items:center}
+    .logo{width:56px;height:56px;border-radius:12px;background:linear-gradient(135deg,var(--accent),var(--accent-2));display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;font-size:20px}
+    h1,h2{margin:6px 0;color:#fff}
+    p{margin:8px 0;color:var(--muted);line-height:1.5}
+    .controls{display:flex;gap:10px;align-items:center;flex-shrink:0;flex-wrap:wrap}
+    .btn{background:linear-gradient(90deg,var(--accent),var(--accent-2));color:#fff;padding:10px 14px;border-radius:10px;border:0;cursor:pointer;font-weight:700}
+    .btn.ghost{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--muted)}
+    .center{text-align:center}
+
+    /* Two-column areas */
+    .two{display:flex;gap:20px;align-items:stretch}
+    .left{flex:1;min-width:0}
+    .right{width:360px;flex-shrink:0}
+    .card{background:rgba(255,255,255,0.02);padding:16px;border-radius:12px;height:100%;overflow:auto}
+    .gif-box{width:100%;height:240px;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,rgba(255,255,255,0.01),transparent);border-radius:10px;overflow:hidden}
+    .gif-box img{width:100%;height:100%;object-fit:cover}
+    .gif-contain-large{height:380px}
+    .gif-contain-large img{width:100%;height:100%;object-fit:contain}
+    .typewriter{font-family:serif;color:var(--accent-2);font-weight:700;min-height:56px}
+    .cursor{display:inline-block;width:10px;background:var(--accent-2);margin-left:6px;animation:blink 1s steps(2,end) infinite}
+    @keyframes blink{50%{opacity:0}}
+    .promise-row{padding:10px;border-radius:10px;margin-bottom:8px;background:linear-gradient(90deg,rgba(255,255,255,0.01),transparent);display:flex;align-items:center;justify-content:space-between}
+    .promise-seal{background:linear-gradient(90deg,var(--pink-seal-start),var(--pink-seal-end));color:#fff;padding:8px 12px;border-radius:8px;border:0;font-weight:700;cursor:pointer}
+    .promise-seal.ghost{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--muted)}
+    .promise-seal.disabled{opacity:0.65;cursor:default}
+
+    #confettiCanvas{position:fixed;left:0;top:0;pointer-events:none;z-index:9999}
+    footer{margin-top:12px;color:var(--muted);font-size:13px;text-align:center}
+
+    .dramatic{font-weight:800;color:#fff;font-size:18px;margin-top:12px}
+    .muted-small{color:var(--muted);font-size:13px}
+    .overlayModal{position:fixed;inset:0;background:rgba(0,0,0,0.6);display:flex;align-items:center;justify-content:center;z-index:1500}
+    .modalBox{background:var(--card);padding:18px;border-radius:12px;max-width:720px;width:94%;text-align:center}
+    .modalBox .ok{margin-top:12px;background:linear-gradient(90deg,var(--pink-seal-start),var(--pink-seal-end));border:0;color:#fff;padding:8px 12px;border-radius:8px;cursor:pointer}
+
+    /* Responsive adjustments */
+    @media (max-width:860px){
+      :root{ --gutter:12px; }
+      .viewport{padding:12px}
+      .page{padding:14px; border-radius:12px; box-shadow:0 10px 30px rgba(2,6,23,0.5); max-width:720px; width:100%;}
+      .page{max-height:100vh}
+      .page .page-inner{padding-right:0; gap:12px}
+      header{gap:8px}
+      .logo{width:48px;height:48px;font-size:18px}
+      .controls{gap:8px}
+      .btn{padding:8px 10px;font-size:14px}
+      .two{flex-direction:column;gap:12px}
+      .right{width:100%}
+      .card{padding:12px}
+      .gif-box{height:180px}
+      .gif-contain-large{height:240px}
+      .page footer{font-size:12px}
+      h1{font-size:20px}
+      h2{font-size:18px}
+      .typewriter{min-height:48px}
+      .dramatic{font-size:16px}
+      /* Reduce vertical spacing on final question so no scrolling required on most phones */
+      #pg10 .card.center{padding:12px}
+      #pg10 main.card{padding:18px;gap:8px}
+      #pg10 .muted-small{font-size:12px}
+      #pg10 .card.center > div[style*="font-size:48px"]{font-size:40px}
+    }
+
+    /* ensure accessible focus outlines */
+    .btn:focus, .promise-seal:focus { outline:2px solid rgba(255,90,132,0.25); outline-offset:2px; }
+  </style>
+</head>
+<body>
+
+<canvas id="confettiCanvas"></canvas>
+
+<div class="viewport">
+
+  <div class="page active" id="pg0" aria-label="Cover">
+    <div class="page-inner">
+      <header>
+        <div class="brand"><div class="logo">❤</div><div><div style="font-weight:700">To my Beloved</div><div class="muted-small">A story staged for you</div></div></div>
+        <div class="controls"><button class="btn ghost" onclick="prevPage()">Prev</button><button class="btn" onclick="nextPage()">Next</button></div>
+      </header>
+
+      <main style="display:flex;flex-direction:column;gap:16px">
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <h1 style="font-family:serif;">"Shall I compare thee to a summer's day?"</h1>
+          <p class="card" style="font-style:italic">
+            But I shall not, for your warmth outshines the sun's favor and your tempering breeze is kinder than any season.
+            If words were stars, I'd stitch our nights into a constellation and name each spark for the laughter you give me.
+            In all the world's strange theatre, you are the scene that makes my heart learn its lines again and never forget them.
+          </p>
+          <p class="muted-small">Open each page; when you reach the last one, I will ask the question that has been living in my chest.</p>
+        </div>
+
+        <aside class="card center" style="align-self:center;max-width:360px;width:100%">
+          <div class="gif-box">
+            <img src="https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExOHpocGN3NmJoMDZ2NXhxNXAzazQ0cThjNTAyMDNkcmZmMmtmaDNoZCZlcD12MV9naWZzX3NlYXJjaCZjdD1n/Vuunvce2Kvvs9sE3y6/giphy.gif" alt="cover gif">
+          </div>
+          <div style="margin-top:12px">
+            <button class="btn" onclick="goTo(1)">Start the journey</button>
+          </div>
+        </aside>
+      </main>
+
+      <footer>Tip: keyboard arrows ← → also navigate</footer>
+    </div>
+  </div>
+
+  <div class="page" id="pg1" aria-label="How we met">
+    <div class="page-inner">
+      <header>
+        <div class="brand"><div class="logo">★</div><div><div style="font-weight:700">How we met</div><div class="muted-small">A reveal for the moment we connected</div></div></div>
+        <div class="controls"><button class="btn ghost" onclick="prevPage()">Prev</button><button class="btn" onclick="nextPage()">Next</button></div>
+      </header>
+
+      <main class="two" style="flex:1">
+        <div class="left">
+          <h2>Where it all began</h2>
+          <div class="card">
+            <p>Tap the card below to reveal the story.</p>
+            <div id="meetReveal" style="margin-top:12px;padding:14px;border-radius:10px;background:linear-gradient(90deg,rgba(255,255,255,0.01),transparent);cursor:pointer" onclick="revealMeet()">
+              <div id="meetCover" style="color:var(--muted)">We met in a place where strategies clash and kingdoms rise... (tap to reveal)</div>
+              <div id="meetAnswer" style="display:none;margin-top:12px;color:#fff;font-weight:700"></div>
+            </div>
+            <p class="muted-small" style="margin-top:12px">A playful tap reveals the truth; the theme will celebrate when disclosed.</p>
+          </div>
+        </div>
+
+        <aside class="right card center">
+          <div class="gif-box">
+            <img src="https://media2.giphy.com/media/v1.Y2lkPTc5MGI3NjExM3FibWhycDVlb2JmNmZndHEwcTh5cXV2MDN3bHltYnFkeWNibHVsciZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9dg/QeWlUipHkQ4fzgw6Q8/giphy.gif" alt="meet gif">
+          </div>
+          <p class="muted-small" style="margin-top:10px">A strategy-themed GIF for the clash that started it all</p>
+        </aside>
+      </main>
+
+      <footer>Remember that first attack? I was trying to get you comfortable — and I was madly after you.</footer>
+    </div>
+  </div>
+
+  <div class="page" id="pg2" aria-label="First date">
+    <div class="page-inner">
+      <header>
+        <div class="brand"><div class="logo">♪</div><div><div style="font-weight:700">First Date</div><div class="muted-small">The moment</div></div></div>
+        <div class="controls"><button class="btn ghost" onclick="prevPage()">Prev</button><button class="btn" onclick="nextPage()">Next</button></div>
+      </header>
+
+      <main class="two" style="flex:1">
+        <div class="left">
+          <h2>The night that changed everything</h2>
+          <div class="card">
+            <p class="typewriter" id="firstText">She proposed to me while a song was playing...</p>
+            <div id="firstDramatic" style="display:none" class="dramatic">I was listening to "Soch Na Sake" as she asked, and the words of the song became the stage for my answer.</div>
+
+            <div style="margin-top:12px">
+              <p class="muted-small">Lyrics are shown on this page instead of the song player.</p>
+              <div style="margin-top:8px;border-radius:10px;overflow:hidden">
+                <div style="padding:12px;background:linear-gradient(90deg,rgba(255,255,255,0.01),transparent);border-radius:8px;color:var(--muted)"></div>
+              </div>
+              <div style="margin-top:8px;display:flex;gap:8px">
+                <button class="btn" onclick="revealFirst()">Reveal what happened</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <aside class="right card center">
+          <div class="gif-box gif-contain-large">
+            <img src="https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExOGlqcXd1eXJsZ29tM3J0MXA1aWZzdTlqejg3YjAzajJuZzl3d2RwNSZlcD12MV9naWZzX3NlYXJjaCZjdD1n/3oxRmfZR3L6Mu5UT5u/giphy.gif" alt="first date gif">
+          </div>
+          <p class="muted-small" style="margin-top:10px">A moving GIF to match the tone</p>
+        </aside>
+      </main>
+
+      <footer>Press Reveal to recreate the moment in words.</footer>
+    </div>
+  </div>
+
+  <div class="page" id="pg3" aria-label="Funny moments">
+    <div class="page-inner">
+      <header>
+        <div class="brand"><div class="logo">😂</div><div><div style="font-weight:700">Funny Moments</div><div class="muted-small">Cheesy lines and jealous roasts</div></div></div>
+        <div class="controls"><button class="btn ghost" onclick="prevPage()">Prev</button><button class="btn" onclick="nextPage()">Next</button></div>
+      </header>
+
+      <main style="flex:1;display:flex;gap:20px;align-items:flex-start;flex-direction:column">
+        <div class="left card">
+          <h2>Remember this?</h2>
+          <p>I used to drop cheesy pickup lines like confetti and roast any crush or ex with an overprotective glare. Tap the buttons to get reminded.</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+            <button class="btn" onclick="simpleAlert('You are the only lag my heart accepts — cheesy, but true')">Cheesy line</button>
+            <button class="btn ghost" onclick="simpleAlert('I roasted the ex — in my defense, I was jealous and protective')">Roast story</button>
+            <button class="btn ghost" onclick="simpleAlert('Remember that time I tried to act cool and failed spectacularly? Classic me')">Cringe moment</button>
+          </div>
+          <p class="muted-small" style="margin-top:12px">All out of love and a little bit of ridiculousness.</p>
+        </div>
+
+        <aside class="right card center" style="width:100%">
+          <div class="gif-box">
+            <img src="https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExaXo3eXdqc3N5bm5wMGNlam54azdxbnZuaHJvcXRhbmI1NDVxcHgnaSZlcD12MV9naWZzX3NlYXJjaCZjdD1n/KZ4Hbi77B5uyBobhrB/giphy.gif" alt="funny gif">
+          </div>
+          <p class="muted-small" style="margin-top:10px">A silly GIF to match the mood</p>
+        </aside>
+      </main>
+
+      <footer>Giggles, roasts, and cheesy confessions — you survived them all with me.</footer>
+    </div>
+  </div>
+
+  <div class="page" id="pg4" aria-label="Milestones">
+    <div class="page-inner">
+      <header>
+        <div class="brand"><div class="logo">★</div><div><div style="font-weight:700">Milestones</div><div class="muted-small">Small numbers, huge meaning</div></div></div>
+        <div class="controls"><button class="btn ghost" onclick="prevPage()">Prev</button><button class="btn" onclick="nextPage()">Next</button></div>
+      </header>
+
+      <main class="two">
+        <div class="left card">
+          <h2>Five years and counting</h2>
+          <p>We've completed 5 years or more of friendship — that means roughly 5–7% of our lives spent together, which is about six birthdays shared in that time.</p>
+          <p class="muted-small">Little by percentage, giant by memory.</p>
+        </div>
+
+        <aside class="right card center">
+          <div class="gif-box">
+            <img src="https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExMHV0emxrcnIyNmdhc3cwNjk0YjR0b3UxN2R2bDNqdWRlc3AwdHRtciZlcD12MV9naWZzX3NlYXJjaCZjdD1n/rFfmUWVMOyKVG/giphy.gif" alt="milestones gif">
+          </div>
+          <p class="muted-small" style="margin-top:10px">A timeline GIF</p>
+        </aside>
+      </main>
+
+      <footer>Five years, many jokes, and even more promises ahead.</footer>
+    </div>
+  </div>
+
+  <div class="page" id="pg5" aria-label="Why I love you">
+    <div class="page-inner">
+      <header>
+        <div class="brand"><div class="logo">♥</div><div><div style="font-weight:700">Why I love you</div><div class="muted-small">A heartfelt attempt</div></div></div>
+        <div class="controls"><button class="btn ghost" onclick="prevPage()">Prev</button><button class="btn" onclick="nextPage()">Next</button></div>
+      </header>
+
+      <main class="two">
+        <div class="left card">
+          <h2>Words that try</h2>
+          <p>
+            It was always something I cannot explain, but if my inferior words must try, it would be the very nature of yours.
+            Your caring personality made me think you were some kind of angel.
+            Your talks made me feel like I was reading a novel I never wanted to end.
+            Your forgiving nature — which I had never deserved — was given to me countless times.
+            Time with you makes me feel free in a way I had never been granted before.
+            Thanks for the many giggles, awkward and cringe moments, and every small imperfect joy we share.
+          </p>
+        </div>
+
+        <aside class="right card center">
+          <div class="gif-box gif-contain-large">
+            <img src="https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExZm96M2JtczZvMWdmYjJuYTE5dWdocHpiaGR4emxnMGVndGo5YmdnciZlcD12MV9naWZzX3NlYXJjaCZjdD1n/8QbwUh40Hl96yMgvOx/giphy.gif" alt="reasons gif">
+          </div>
+          <p class="muted-small" style="margin-top:10px">This is my honest heart, in awkward language and all</p>
+        </aside>
+      </main>
+
+      <footer>Simple truth: loving you feels like the only right thing I ever did.</footer>
+    </div>
+  </div>
+
+  <div class="page" id="pg7" aria-label="Promises">
+    <div class="page-inner">
+      <header>
+        <div class="brand"><div class="logo">☑</div><div><div style="font-weight:700">Promises</div><div class="muted-small">Each promise, its own way</div></div></div>
+        <div class="controls"><button class="btn ghost" onclick="prevPage()">Prev</button><button class="btn" onclick="nextPage()">Next</button></div>
+      </header>
+
+      <main style="display:flex;flex-direction:column;gap:12px">
+        <div class="left card">
+          <h2>Promises in three voices</h2>
+
+          <div style="margin-top:10px">
+            <h3 style="margin-bottom:6px">1. Make you laugh</h3>
+            <div class="promise-row">
+              <p style="margin:0">I promise to keep the silly, the cheesy, and the ridiculous — to make you laugh on the gray days and brighten the bright ones.</p>
+              <button id="sealLaugh" class="promise-seal" onclick="sealThisPromise('sealLaugh')">Seal this promise</button>
+            </div>
+          </div>
+
+          <div style="margin-top:14px">
+            <h3 style="margin-bottom:6px">2. Be a good listener</h3>
+            <div class="promise-row">
+              <p style="margin:0">I promise to listen first, to hold space without rushing, to choose calm understanding over quick answers.</p>
+              <button id="sealListen" class="promise-seal" onclick="sealThisPromise('sealListen')">Seal this promise</button>
+            </div>
+          </div>
+
+          <div style="margin-top:14px">
+            <h3 style="margin-bottom:6px">3. Be your safe place</h3>
+            <div class="promise-row" style="align-items:center">
+              <p style="margin:0;display:inline">I promise to be warmth on cold nights and shelter in storms — to be the place you come to relax and breathe.</p>
+              <button id="sealSafe" class="promise-seal" style="margin-left:20px" onclick="sealThisPromise('sealSafe')">Seal this promise</button>
+            </div>
+          </div>
+
+        </div>
+
+        <aside class="right card center" style="width:100%">
+          <div class="gif-box">
+            <img src="https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExMWJydWUyYmFtZ2NpNmE5cnNxNXFyMzE0dHh6eHFvMDNuMmNwcW5mdCZlcD12MV9naWZzX3NlYXJjaCZjdD1n/E09DfIJ6BiUD1xmC5I/giphy.gif" alt="promises gif">
+          </div>
+          <p class="muted-small" style="margin-top:10px">Different tones for different promises</p>
+        </aside>
+      </main>
+
+      <footer>Click each seal to mark my vow; I mean every single one.</footer>
+    </div>
+  </div>
+
+  <div class="page" id="pg8" aria-label="Memories">
+    <div class="page-inner">
+      <header>
+        <div class="brand"><div class="logo">📱</div><div><div style="font-weight:700">Memories</div><div class="muted-small">Stories that still make us grin</div></div></div>
+        <div class="controls"><button class="btn ghost" onclick="prevPage()">Prev</button><button class="btn" onclick="nextPage()">Next</button></div>
+      </header>
+
+      <main class="two">
+        <div class="left card">
+          <h2>The time we were caught</h2>
+          <p>That moment your mom caught us chatting on mobile and told me to block you — and then scolded me like a parent. I still laugh thinking how dramatic and adorable it was.</p>
+          <p class="muted-small">She was angry, I was blinking, and you giggled uncontrollably. A memory stitched into us.</p>
+        </div>
+
+        <aside class="right card center">
+          <div class="gif-box gif-contain-large">
+            <img src="https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExcGp4bWgweWMzYWprdnp1enlwMzBnOHJ6ZjBiYThkbWdlbGNiM3JueiZlcD12MV9naWZzX3NlYXJjaCZjdD1n/ndBa6o4WcsJnLgOYOD/giphy.gif" alt="memories gif">
+          </div>
+          <p class="muted-small" style="margin-top:10px">Caught-in-the-act GIF</p>
+        </aside>
+      </main>
+
+      <footer>Some moments are embarrassing, some are priceless — this was both.</footer>
+    </div>
+  </div>
+
+  <div class="page" id="pg10" aria-label="The Question">
+    <div class="page-inner">
+      <header>
+        <div class="brand"><div class="logo">💍</div><div><div style="font-weight:700">This moment</div><div class="muted-small">The question I have been carrying</div></div></div>
+        <div class="controls"><button class="btn ghost" onclick="prevPage()">Prev</button><button class="btn" onclick="nextPage()">Next</button></div>
+      </header>
+
+      <main class="card center" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px">
+        <div style="font-size:48px">💍</div>
+        <h2 style="margin-top:6px">Will You Be My Justin Bieber?</h2>
+
+        <p class="muted-small">The lyrics and question remain for the moment.</p>
+
+        <div style="width:100%;max-width:720px;margin-top:8px" class="card center">
+          <div style="width:100%;height:220px;background:linear-gradient(180deg,rgba(255,255,255,0.01),transparent);border-radius:10px;display:flex;align-items:center;justify-content:center">
+            <div style="color:var(--muted)"></div>
+          </div>
+
+          <div style="margin-top:12px;display:flex;gap:10px;justify-content:center">
+            <button id="askBtn" class="btn" onclick="revealFinal()">Ask the question</button>
+            <button class="btn ghost" onclick="simpleAlert('I will wait for your perfect moment. I love you.')">Not yet</button>
+          </div>
+        </div>
+
+        <div id="finalReveal" style="margin-top:14px;display:none">
+          <div style="font-size:22px;font-weight:800;color:#fff;margin-bottom:8px">Will you be my Justin Bieber?</div>
+          <div style="display:flex;gap:12px;justify-content:center">
+            <button id="finalYes" class="btn" onclick="finalYesAction()">Yes</button>
+            <button id="finalNo" class="btn ghost" onclick="simpleAlert('I will always wait for you')">Tell me later</button>
+          </div>
+        </div>
+      </main>
+
+      <footer>Press Ask the question, then pick your answer — celebrate if she says yes!</footer>
+    </div>
+  </div>
+
+</div>
+
+<!-- Modal container inserted dynamically -->
+
+<script>
+  // pages list
+  const pages = ['pg0','pg1','pg2','pg3','pg4','pg5','pg7','pg8','pg10'];
+  let cur = 0;
+  function showPage(index){
+    if(index < 0) index = 0;
+    if(index >= pages.length) index = pages.length - 1;
+    pages.forEach(id => { const el = document.getElementById(id); if(el) el.classList.remove('active'); });
+    const el = document.getElementById(pages[index]);
+    if(el) el.classList.add('active');
+    cur = index;
+    setTimeout(()=> {
+      const btn = document.querySelector('#' + pages[index] + ' .btn');
+      if(btn) btn.focus();
+    },120);
+  }
+  function nextPage(){ showPage(Math.min(cur+1, pages.length-1)); }
+  function prevPage(){ showPage(Math.max(cur-1, 0)); }
+  function goTo(n){ showPage(n); }
+  document.addEventListener('keydown', (e)=>{ if(e.key === 'ArrowRight') nextPage(); if(e.key === 'ArrowLeft') prevPage(); });
+
+  function simpleAlert(msg){ alert(msg); }
+
+  function revealMeet(){
+    const cover = document.getElementById('meetCover');
+    const ans = document.getElementById('meetAnswer');
+    if(!ans) return;
+    cover.style.display = 'none';
+    ans.style.display = 'block';
+    ans.textContent = "We met while playing Clash of Clans. I was trying to get you comfortable with me, then we started talking. A strategy game made me ask my heart whether to lead with mind or feeling — I was madly after you.";
+    confettiBurst();
+  }
+
+  function revealFirst(){
+    const t = document.getElementById('firstText');
+    const dram = document.getElementById('firstDramatic');
+    t.textContent = 'She proposed to me that night, and the world became a simple yes or no.';
+    setTimeout(()=> { dram.style.display = 'block'; }, 900);
+  }
+
+  // confetti helpers
+  function confettiBurst(){
+    const canvas = document.getElementById('confettiCanvas');
+    if(!canvas) return;
+    const ctx = canvas.getContext('2d');
+    canvas.width = innerWidth; canvas.height = innerHeight;
+    const pieces = []; const colors = ["#ff6b6b","#ffd166","#9b5de5","#4cc9f0","#ff7ab6"];
+    for(let i=0;i<80;i++){
+      pieces.push({
+        x: innerWidth/2 + (Math.random()*300-150),
+        y: innerHeight/2 + (Math.random()*80-40),
+        r: 4 + Math.random()*8,
+        c: colors[Math.floor(Math.random()*colors.length)],
+        vx: (Math.random()*6-3),
+        vy: (Math.random()*-6),
+        rot: Math.random()*360,
+        vr: Math.random()*6-3
+      });
+    }
+    let t=0;
+    function frame(){
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      for(const p of pieces){
+        p.x += p.vx; p.y += p.vy + Math.sin((t+p.x)/20)*0.3; p.rot += p.vr || 0;
+        ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.rot*Math.PI/180);
+        ctx.fillStyle = p.c; ctx.fillRect(-p.r/2,-p.r/2,p.r,p.r*0.6); ctx.restore();
+      }
+      t++; if(t < 140) requestAnimationFrame(frame); else ctx.clearRect(0,0,canvas.width,canvas.height);
+    }
+    frame();
+  }
+  function confettiFull(){
+    const canvas = document.getElementById('confettiCanvas');
+    if(!canvas) return;
+    const W = canvas.width = innerWidth; const H = canvas.height = innerHeight;
+    const ctx = canvas.getContext('2d'); const pieces = []; const colors = ["#ff6b6b","#ffd166","#9b5de5","#4cc9f0","#ff7ab6"];
+    for(let i=0;i<140;i++){
+      pieces.push({
+        x: Math.random()*W,
+        y: Math.random()*H - H/2,
+        r: Math.random()*8 + 4,
+        c: colors[Math.floor(Math.random()*colors.length)],
+        vx: Math.random()*6 - 3,
+        vy: Math.random()*6 + 2,
+        rot: Math.random()*360,
+        vr: Math.random()*6 - 3
+      });
+    }
+    let t=0;
+    function frame(){
+      ctx.clearRect(0,0,W,H);
+      for(const p of pieces){
+        p.x += p.vx; p.y += p.vy + Math.sin((t+p.x)/20)*0.6; p.rot += p.vr;
+        ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.rot*Math.PI/180);
+        ctx.fillStyle = p.c; ctx.fillRect(-p.r/2,-p.r/2,p.r,p.r*0.6); ctx.restore();
+      }
+      t++; requestAnimationFrame(frame);
+    }
+    frame();
+    setTimeout(()=>{ canvas.width = canvas.width; },8000);
+  }
+
+  function revealFinal(){
+    document.getElementById('finalReveal').style.display = 'block';
+  }
+
+  function finalYesAction(){
+    confettiFull();
+    const btn = document.getElementById('finalYes'); btn.disabled = true; btn.textContent = 'You said Yes!';
+    showModal("She said Yes!", "You said yes — breathe, smile, and then hug her.");
+  }
+
+  // unified seal behavior
+  function sealThisPromise(id){
+    const btn = document.getElementById(id);
+    if(!btn || btn.classList.contains('disabled')) return;
+    btn.classList.add('disabled');
+    btn.textContent = 'Sealed';
+    btn.disabled = true;
+    showModal("This promise is sealed", "This promise is sealed.");
+  }
+
+  // modal helper
+  function showModal(title, text){
+    const existing = document.getElementById('customModal');
+    if(existing) existing.remove();
+    const overlay = document.createElement('div');
+    overlay.id = 'customModal';
+    overlay.className = 'overlayModal';
+    const box = document.createElement('div'); box.className = 'modalBox';
+    box.innerHTML = '<h3 style="margin-top:0">'+title+'</h3><p>'+text+'</p><div style="margin-top:12px;text-align:center"><button class="ok" id="okBtn">OK</button></div>';
+    overlay.appendChild(box);
+    document.body.appendChild(overlay);
+    document.getElementById('okBtn').addEventListener('click', ()=> {
+      document.body.removeChild(overlay);
+    });
+  }
+
+  // initialize typewriter
+  document.addEventListener('DOMContentLoaded', ()=>{
+    typeWriter(document.getElementById('firstText'), "She proposed to me that night, and the world became a simple yes or no.", 28);
+  });
+  function typeWriter(el, text, speed=30){
+    if(!el) return;
+    el.textContent = '';
+    let i=0;
+    function step(){ el.textContent = text.slice(0,i++); if(i<=text.length) setTimeout(step,speed); }
+    step();
+  }
+</script>
+</body>
+</html>
